@@ -78,7 +78,7 @@ func InitDB(dbPath string) error {
 		CREATE TABLE IF NOT EXISTS materials (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL,
-			type TEXT NOT NULL,
+			type TEXT NOT NULL CHECK(type IN ('颜料','画笔','底料','溶剂','其他')),
 			quantity INTEGER NOT NULL CHECK(quantity > 0),
 			unit TEXT NOT NULL,
 			price INTEGER NOT NULL CHECK(price >= 0)
@@ -87,10 +87,10 @@ func InitDB(dbPath string) error {
 		CREATE TABLE IF NOT EXISTS projects (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL,
-			type TEXT NOT NULL,
+			type TEXT NOT NULL CHECK(type IN ('室内壁画','室外壁画','油画','插画','其他')),
 			client TEXT NOT NULL,
 			area INTEGER NOT NULL CHECK(area > 0),
-			status TEXT NOT NULL DEFAULT '洽谈中',
+			status TEXT NOT NULL DEFAULT '洽谈中' CHECK(status IN ('洽谈中','进行中','已完成','已取消')),
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			finished_at DATETIME
 		);
@@ -144,23 +144,31 @@ func isValidProjectStatus(s string) bool {
 	return false
 }
 
+var statusOrder = []string{"洽谈中", "进行中", "已完成"}
+
 func statusTransitionAllowed(current, next string) bool {
-	if current == "已取消" {
+	if current == "已取消" || next == "已取消" {
 		return false
 	}
 	if current == next {
 		return false
 	}
-	order := map[string]int{"洽谈中": 0, "进行中": 1, "已完成": 2, "已取消": 3}
-	co, ok1 := order[current]
-	no, ok2 := order[next]
-	if !ok1 || !ok2 {
+	var currentIdx, nextIdx int
+	foundCur, foundNext := false, false
+	for i, s := range statusOrder {
+		if s == current {
+			currentIdx = i
+			foundCur = true
+		}
+		if s == next {
+			nextIdx = i
+			foundNext = true
+		}
+	}
+	if !foundCur || !foundNext {
 		return false
 	}
-	if next == "已取消" {
-		return current != "已完成"
-	}
-	return no > co && no-co <= 1 && no != 3
+	return nextIdx == currentIdx+1
 }
 
 func CreateMaterial(m *Material) error {
@@ -321,9 +329,6 @@ func UseMaterial(projectID, materialID int64, quantity int) error {
 	if m == nil {
 		return errors.New("材料不存在")
 	}
-	if m.Quantity < quantity {
-		return errors.New("库存不足，差额：" + itoa(quantity-m.Quantity) + " " + m.Unit)
-	}
 
 	tx, err := db.Begin()
 	if err != nil {
@@ -340,7 +345,12 @@ func UseMaterial(projectID, materialID int64, quantity int) error {
 		return err
 	}
 	if affected == 0 {
-		return errors.New("库存扣减失败")
+		var curQty int
+		err = tx.QueryRow("SELECT quantity FROM materials WHERE id = ?", materialID).Scan(&curQty)
+		if err != nil {
+			return errors.New("库存扣减失败")
+		}
+		return errors.New("库存不足，差额：" + itoa(quantity-curQty) + " " + m.Unit)
 	}
 
 	_, err = tx.Exec("INSERT INTO usages(project_id, material_id, quantity) VALUES(?, ?, ?)", projectID, materialID, quantity)

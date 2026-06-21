@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>壁画工作室管理系统</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f5f7; color: #1d1d1f; }
+header { background: #fff; padding: 16px 32px; border-bottom: 1px solid #e5e5e7; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+header h1 { font-size: 22px; font-weight: 600; }
+nav { display: flex; gap: 4px; padding: 0 32px; background: #fff; border-bottom: 1px solid #e5e5e7; }
+nav button { padding: 12px 20px; border: none; background: none; cursor: pointer; font-size: 14px; color: #6e6e73; border-bottom: 2px solid transparent; transition: all 0.2s; }
+nav button:hover { color: #1d1d1f; }
+nav button.active { color: #0071e3; border-bottom-color: #0071e3; font-weight: 500; }
+main { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+.page { display: none; }
+.page.active { display: block; }
+.card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.card + .card { margin-top: 20px; }
+.card h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+.btn { padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.15s; }
+.btn-primary { background: #0071e3; color: #fff; }
+.btn-primary:hover { background: #0077ed; }
+.btn-secondary { background: #e8e8ed; color: #1d1d1f; }
+.btn-secondary:hover { background: #d2d2d7; }
+.btn-success { background: #34c759; color: #fff; }
+.btn-success:hover { background: #30b850; }
+.btn-danger { background: #ff3b30; color: #fff; }
+.btn-danger:hover { background: #e6352c; }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 12px; border-bottom: 1px solid #f0f0f2; font-size: 13px; }
+th { background: #fafafa; font-weight: 600; color: #6e6e73; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #fafafa; }
+.tag { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+.tag-pigment { background: #ffe5e5; color: #d70015; }
+.tag-brush { background: #fff3e0; color: #e67e22; }
+.tag-base { background: #e8f5e9; color: #2e7d32; }
+.tag-solvent { background: #e3f2fd; color: #1565c0; }
+.tag-other { background: #f3e5f5; color: #7b1fa2; }
+.tag-indoor { background: #e3f2fd; color: #1565c0; }
+.tag-outdoor { background: #fff3e0; color: #e67e22; }
+.tag-oil { background: #fce4ec; color: #c2185b; }
+.tag-illustration { background: #e8f5e9; color: #2e7d32; }
+.tag-negotiating { background: #fff8e1; color: #f57f17; }
+.tag-progress { background: #e3f2fd; color: #1565c0; }
+.tag-done { background: #e8f5e9; color: #2e7d32; }
+.tag-canceled { background: #f5f5f5; color: #616161; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.form-group { display: flex; flex-direction: column; }
+.form-group label { font-size: 12px; font-weight: 500; color: #6e6e73; margin-bottom: 4px; }
+.form-group input, .form-group select { padding: 8px 12px; border: 1px solid #d2d2d7; border-radius: 8px; font-size: 13px; outline: none; transition: border-color 0.15s; }
+.form-group input:focus, .form-group select:focus { border-color: #0071e3; }
+.form-actions { margin-top: 16px; display: flex; gap: 8px; justify-content: flex-end; }
+.empty { text-align: center; padding: 40px; color: #86868b; font-size: 13px; }
+.modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); align-items: center; justify-content: center; z-index: 1000; }
+.modal.active { display: flex; }
+.modal-content { background: #fff; border-radius: 16px; padding: 28px; width: 90%; max-width: 500px; max-height: 85vh; overflow-y: auto; }
+.modal-content h3 { font-size: 18px; margin-bottom: 20px; }
+.toast { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 8px; color: #fff; font-size: 13px; z-index: 2000; animation: slideIn 0.3s; }
+.toast.success { background: #34c759; }
+.toast.error { background: #ff3b30; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.stat-card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.stat-card .label { font-size: 12px; color: #6e6e73; margin-bottom: 4px; }
+.stat-card .value { font-size: 28px; font-weight: 600; color: #1d1d1f; }
+.cost-total { font-size: 15px; font-weight: 600; padding: 16px; background: #fafafa; border-radius: 8px; margin-top: 16px; display: flex; justify-content: space-between; }
+.row-actions { display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎨 壁画工作室创作项目与材料管理系统</h1>
+</header>
+<nav>
+  <button class="tab-btn active" data-tab="materials">材料库存</button>
+  <button class="tab-btn" data-tab="projects">项目管理</button>
+  <button class="tab-btn" data-tab="usage">材料领用</button>
+  <button class="tab-btn" data-tab="stats">数据统计</button>
+</nav>
+<main>
+  <section id="page-materials" class="page active">
+    <div class="card">
+      <h2>
+        材料库存清单
+        <button class="btn btn-primary btn-sm" onclick="openMaterialModal()">+ 新增材料</button>
+      </h2>
+      <table id="materials-table">
+        <thead><tr><th>ID</th><th>材料名</th><th>类型</th><th>库存数量</th><th>单位</th><th>单价(分)</th><th>单价(元)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="page-projects" class="page">
+    <div class="card">
+      <h2>
+        项目列表
+        <button class="btn btn-primary btn-sm" onclick="openProjectModal()">+ 新增项目</button>
+      </h2>
+      <table id="projects-table">
+        <thead><tr><th>ID</th><th>项目名</th><th>类型</th><th>委托方</th><th>面积(㎡)</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="page-usage" class="page">
+    <div class="card">
+      <h2>材料领用</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>选择项目</label>
+          <select id="usage-project"></select>
+        </div>
+        <div class="form-group">
+          <label>选择材料</label>
+          <select id="usage-material"></select>
+        </div>
+        <div class="form-group">
+          <label>领用数量</label>
+          <input type="number" id="usage-quantity" min="1" value="1">
+        </div>
+        <div class="form-group">
+          <label>&nbsp;</label>
+          <button class="btn btn-success" onclick="submitUsage()">确认领用</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        项目材料领用明细
+        <div style="display:flex;gap:8px;">
+          <select id="detail-project"></select>
+          <button class="btn btn-secondary btn-sm" onclick="loadProjectUsages()">查看明细</button>
+        </div>
+      </h2>
+      <table id="usages-table">
+        <thead><tr><th>时间</th><th>材料名</th><th>数量</th><th>单位</th><th>单价(分)</th><th>小计(分)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="cost-total" class="cost-total" style="display:none;">
+        <span>材料总成本</span>
+        <span id="cost-value"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-stats" class="page">
+    <div class="card">
+      <h2>本月各项目类型统计</h2>
+      <div id="stats-grid" class="stats-grid"></div>
+      <table id="stats-table" style="margin-top:20px;">
+        <thead><tr><th>项目类型</th><th>项目数量</th><th>总面积(㎡)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div id="material-modal" class="modal">
+  <div class="modal-content">
+    <h3>新增材料</h3>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>材料名</label>
+        <input type="text" id="mat-name">
+      </div>
+      <div class="form-group">
+        <label>类型</label>
+        <select id="mat-type"></select>
+      </div>
+      <div class="form-group">
+        <label>库存数量</label>
+        <input type="number" id="mat-quantity" min="1" value="1">
+      </div>
+      <div class="form-group">
+        <label>单位</label>
+        <input type="text" id="mat-unit" placeholder="如:支/桶/瓶">
+      </div>
+      <div class="form-group">
+        <label>单价(分)</label>
+        <input type="number" id="mat-price" min="0" value="0">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('material-modal')">取消</button>
+      <button class="btn btn-primary" onclick="submitMaterial()">确认</button>
+    </div>
+  </div>
+</div>
+
+<div id="project-modal" class="modal">
+  <div class="modal-content">
+    <h3>新增项目</h3>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>项目名</label>
+        <input type="text" id="proj-name">
+      </div>
+      <div class="form-group">
+        <label>类型</label>
+        <select id="proj-type"></select>
+      </div>
+      <div class="form-group">
+        <label>委托方</label>
+        <input type="text" id="proj-client">
+      </div>
+      <div class="form-group">
+        <label>面积(㎡)</label>
+        <input type="number" id="proj-area" min="1" value="1">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('project-modal')">取消</button>
+      <button class="btn btn-primary" onclick="submitProject()">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let CONFIG = {};
+
+async function api(url, method, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok || data.code !== 0) throw new Error(data.message || '请求失败');
+  return data.data;
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+function materialTag(type) {
+  const map = { '颜料': 'pigment', '画笔': 'brush', '底料': 'base', '溶剂': 'solvent', '其他': 'other' };
+  return `<span class="tag tag-${map[type] || 'other'}">${type}</span>`;
+}
+
+function projectTag(type) {
+  const map = { '室内壁画': 'indoor', '室外壁画': 'outdoor', '油画': 'oil', '插画': 'illustration', '其他': 'other' };
+  return `<span class="tag tag-${map[type] || 'other'}">${type}</span>`;
+}
+
+function statusTag(status) {
+  const map = { '洽谈中': 'negotiating', '进行中': 'progress', '已完成': 'done', '已取消': 'canceled' };
+  return `<span class="tag tag-${map[status] || 'canceled'}">${status}</span>`;
+}
+
+function formatMoney(fen) {
+  return '¥' + (fen / 100).toFixed(2);
+}
+
+async function loadConfig() {
+  CONFIG = await api('/api/config', 'GET');
+  const fillSelect = (id, opts) => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+  };
+  fillSelect('mat-type', CONFIG.material_types);
+  fillSelect('proj-type', CONFIG.project_types);
+}
+
+async function loadMaterials() {
+  const list = await api('/api/materials', 'GET');
+  const tbody = document.querySelector('#materials-table tbody');
+  if (!list.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">暂无材料数据</td></tr>'; return; }
+  tbody.innerHTML = list.map(m => `
+    <tr>
+      <td>${m.id}</td>
+      <td>${m.name}</td>
+      <td>${materialTag(m.type)}</td>
+      <td><strong>${m.quantity}</strong></td>
+      <td>${m.unit}</td>
+      <td>${m.price}</td>
+      <td>${formatMoney(m.price)}</td>
+    </tr>
+  `).join('');
+}
+
+async function loadProjects() {
+  const list = await api('/api/projects', 'GET');
+  const tbody = document.querySelector('#projects-table tbody');
+  if (!list.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty">暂无项目数据</td></tr>'; return; }
+  tbody.innerHTML = list.map(p => {
+    const actions = getStatusActions(p);
+    return `
+      <tr>
+        <td>${p.id}</td>
+        <td>${p.name}</td>
+        <td>${projectTag(p.type)}</td>
+        <td>${p.client}</td>
+        <td>${p.area}</td>
+        <td>${statusTag(p.status)}</td>
+        <td>${new Date(p.created_at).toLocaleString('zh-CN')}</td>
+        <td><div class="row-actions">${actions}</div></td>
+      </tr>
+    `;
+  }).join('');
+
+  const fillProjSelect = (id, filter) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const filtered = filter ? list.filter(filter) : list;
+    el.innerHTML = filtered.map(p => `<option value="${p.id}">${p.name} (${p.status})</option>`).join('');
+  };
+  fillProjSelect('usage-project', p => p.status === '进行中');
+  fillProjSelect('detail-project');
+}
+
+function getStatusActions(p) {
+  if (p.status === '已取消' || p.status === '已完成') return '';
+  const nextMap = { '洽谈中': ['进行中', '已取消'], '进行中': ['已完成', '已取消'] };
+  const nexts = nextMap[p.status] || [];
+  return nexts.map(s => {
+    const cls = s === '已取消' ? 'btn-danger' : 'btn-success';
+    return `<button class="btn ${cls} btn-sm" onclick="updateStatus(${p.id}, '${s}')">→ ${s}</button>`;
+  }).join('');
+}
+
+async function updateStatus(id, status) {
+  if (!confirm(`确定将项目状态更新为"${status}"吗？`)) return;
+  try {
+    await api(`/api/projects/${id}/status`, 'POST', { status });
+    showToast('状态更新成功');
+    loadProjects();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadUsageOptions() {
+  const list = await api('/api/materials', 'GET');
+  const el = document.getElementById('usage-material');
+  el.innerHTML = list.map(m => `<option value="${m.id}">${m.name} (库存: ${m.quantity} ${m.unit})</option>`).join('');
+}
+
+async function submitMaterial() {
+  const body = {
+    name: document.getElementById('mat-name').value.trim(),
+    type: document.getElementById('mat-type').value,
+    quantity: parseInt(document.getElementById('mat-quantity').value),
+    unit: document.getElementById('mat-unit').value.trim(),
+    price: parseInt(document.getElementById('mat-price').value)
+  };
+  try {
+    await api('/api/materials', 'POST', body);
+    showToast('材料添加成功');
+    closeModal('material-modal');
+    loadMaterials();
+    loadUsageOptions();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function submitProject() {
+  const body = {
+    name: document.getElementById('proj-name').value.trim(),
+    type: document.getElementById('proj-type').value,
+    client: document.getElementById('proj-client').value.trim(),
+    area: parseInt(document.getElementById('proj-area').value)
+  };
+  try {
+    await api('/api/projects', 'POST', body);
+    showToast('项目添加成功');
+    closeModal('project-modal');
+    loadProjects();
+    loadStats();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function submitUsage() {
+  const body = {
+    project_id: parseInt(document.getElementById('usage-project').value),
+    material_id: parseInt(document.getElementById('usage-material').value),
+    quantity: parseInt(document.getElementById('usage-quantity').value)
+  };
+  try {
+    await api('/api/usages', 'POST', body);
+    showToast('材料领用成功');
+    loadMaterials();
+    loadUsageOptions();
+    loadProjectUsages();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadProjectUsages() {
+  const id = document.getElementById('detail-project').value;
+  if (!id) return;
+  try {
+    const data = await api(`/api/projects/${id}/usages`, 'GET');
+    const tbody = document.querySelector('#usages-table tbody');
+    const totalDiv = document.getElementById('cost-total');
+    if (!data.usages || !data.usages.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">暂无领用记录</td></tr>';
+      totalDiv.style.display = 'none';
+      return;
+    }
+    tbody.innerHTML = data.usages.map(u => `
+      <tr>
+        <td>${new Date(u.used_at).toLocaleString('zh-CN')}</td>
+        <td>${u.material_name}</td>
+        <td>${u.quantity}</td>
+        <td>${u.unit}</td>
+        <td>${u.unit_price}</td>
+        <td><strong>${u.total_cost}</strong> (${formatMoney(u.total_cost)})</td>
+      </tr>
+    `).join('');
+    totalDiv.style.display = 'flex';
+    document.getElementById('cost-value').innerHTML = `<strong>${data.total_cost} 分</strong> = ${formatMoney(data.total_cost)}`;
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadStats() {
+  const stats = await api('/api/stats/monthly', 'GET');
+  const grid = document.getElementById('stats-grid');
+  const tbody = document.querySelector('#stats-table tbody');
+  if (!stats.length) {
+    grid.innerHTML = '<div class="stat-card"><div class="label">本月数据</div><div class="value" style="font-size:16px;color:#86868b;">暂无项目</div></div>';
+    tbody.innerHTML = '<tr><td colspan="3" class="empty">暂无数据</td></tr>';
+    return;
+  }
+  const totalProjects = stats.reduce((s, x) => s + x.project_count, 0);
+  const totalArea = stats.reduce((s, x) => s + x.total_area, 0);
+  grid.innerHTML = `
+    <div class="stat-card"><div class="label">本月项目总数</div><div class="value">${totalProjects}</div></div>
+    <div class="stat-card"><div class="label">本月总面积</div><div class="value">${totalArea} ㎡</div></div>
+    <div class="stat-card"><div class="label">项目类型数</div><div class="value">${stats.length}</div></div>
+  `;
+  tbody.innerHTML = stats.map(s => `
+    <tr>
+      <td>${projectTag(s.type)}</td>
+      <td><strong>${s.project_count}</strong></td>
+      <td><strong>${s.total_area}</strong> ㎡</td>
+    </tr>
+  `).join('');
+}
+
+function openMaterialModal() {
+  document.getElementById('material-modal').classList.add('active');
+  ['mat-name', 'mat-unit'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('mat-quantity').value = 1;
+  document.getElementById('mat-price').value = 0;
+}
+
+function openProjectModal() {
+  document.getElementById('project-modal').classList.add('active');
+  ['proj-name', 'proj-client'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('proj-area').value = 1;
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'stats') loadStats();
+    if (btn.dataset.tab === 'usage') { loadUsageOptions(); loadProjects(); }
+  };
+});
+
+async function init() {
+  await loadConfig();
+  await Promise.all([loadMaterials(), loadProjects()]);
+}
+
+init();
+</script>
+</body>
+</html>
